@@ -105,7 +105,8 @@ class SwimmingSquidBattleEnv(gym.Env):
         return self._get_obs(), reward, terminated, False, info
 
     def _get_obs(self) -> np.ndarray:
-        data = self.game.get_data_from_game_to_player()["1P"]
+        both = self.game.get_data_from_game_to_player()
+        data = both["1P"]
         pg = self.game.playground
         obs = np.zeros(OBS_DIM, dtype=np.float32)
 
@@ -121,9 +122,10 @@ class SwimmingSquidBattleEnv(gym.Env):
 
         put_squid(0, data["self_x"], data["self_y"], data["self_w"], data["self_h"],
                   data["self_vel"], data["self_lv"], data["score"])
-        # 公開資料字典不對 1P 暴露對方分數（僅 opponent_x/y/w/h/vel/lv），此維固定 0
+        # 對方分數取自公開字典的 2P 視角（["2P"]["score"] 即 squid2.score）
         put_squid(7, data["opponent_x"], data["opponent_y"], data["opponent_w"],
-                  data["opponent_h"], data["opponent_vel"], data["opponent_lv"], 0.0)
+                  data["opponent_h"], data["opponent_vel"], data["opponent_lv"],
+                  both["2P"]["score"])
 
         limit = self.game._frame_limit
         obs[14] = max(limit - data["frame"], 0) / max(limit, 1)
